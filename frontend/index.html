@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Health Sensor App</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f0f2f5; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); text-align: center; }
+        button { background: #007bff; color: white; border: none; padding: 15px 30px; border-radius: 8px; cursor: pointer; font-size: 1.1rem; transition: 0.3s; }
+        button:hover { background: #0056b3; }
+        #status { margin-top: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Patient Vital Signs</h2>
+        <button id="sendBtn">Emit Heart Rate (FHIR)</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        document.getElementById('sendBtn').addEventListener('click', async () => {
+            const status = document.getElementById('status');
+            status.innerText = "Processing...";
+            
+            try {
+                const response = await fetch('http://localhost:8000/write', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        resourceType: "Observation",
+                        status: "final",
+                        code: { text: "Heart Rate" },
+                        valueQuantity: { value: 72, unit: "bpm" }
+                    })
+                });
+                if (response.ok) {
+                    status.style.color = "green";
+                    status.innerText = "Success: FHIR Data stored in DB!";
+                }
+            } catch (err) {
+                status.style.color = "red";
+                status.innerText = "Error: Backend unreachable.";
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+version: '3.8'
+services:
+  # The Database
+  database:
+    image: redis:alpine
+
+  # The Backend (Auto-generated FastAPI)
+  backend:
+    image: python:3.9-slim
+    command: >
+      sh -c "pip install fastapi uvicorn redis && 
+             echo 'from fastapi import FastAPI; from fastapi.middleware.cors import CORSMiddleware; import redis; app = FastAPI(); app.add_middleware(CORSMiddleware, allow_origins=[\"*\"]); r = redis.Redis(host=\"database\", port=6379); @app.post(\"/write\")\ndef write(): r.incr(\"clicks\"); return {\"status\": \"saved\"}' > main.py && 
+             uvicorn main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+
+  # The Frontend (Static Server)
+  frontend:
+    image: nginx:alpine
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    ports:
+      - "8080:80"
