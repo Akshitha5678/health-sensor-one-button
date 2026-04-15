@@ -13,29 +13,24 @@
 <body>
     <div class="card">
         <h2>Patient Vital Signs</h2>
-        <button id="sendBtn">Emit Heart Rate (FHIR)</button>
+        <button id="sendBtn">Record click</button>
         <div id="status"></div>
     </div>
 
     <script>
         document.getElementById('sendBtn').addEventListener('click', async () => {
             const status = document.getElementById('status');
+            status.style.color = "";
             status.innerText = "Processing...";
-            
+
             try {
-                const response = await fetch('http://localhost:8000/write', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        resourceType: "Observation",
-                        status: "final",
-                        code: { text: "Heart Rate" },
-                        valueQuantity: { value: 72, unit: "bpm" }
-                    })
-                });
+                const response = await fetch('/click', { method: 'POST' });
                 if (response.ok) {
                     status.style.color = "green";
-                    status.innerText = "Success: FHIR Data stored in DB!";
+                    status.innerText = "Success: \"clicked\" stored in the database.";
+                } else {
+                    status.style.color = "red";
+                    status.innerText = "Error: server returned " + response.status;
                 }
             } catch (err) {
                 status.style.color = "red";

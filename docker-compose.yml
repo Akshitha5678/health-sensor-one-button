@@ -1,23 +1,27 @@
-version: '3.8'
 services:
-  # The Database
-  database:
-    image: redis:alpine
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-  # The Backend (Auto-generated FastAPI)
-  backend:
-    image: python:3.9-slim
-    command: >
-      sh -c "pip install fastapi uvicorn redis && 
-             echo 'from fastapi import FastAPI; from fastapi.middleware.cors import CORSMiddleware; import redis; app = FastAPI(); app.add_middleware(CORSMiddleware, allow_origins=[\"*\"]); r = redis.Redis(host=\"database\", port=6379); @app.post(\"/write\")\ndef write(): r.incr(\"clicks\"); return {\"status\": \"saved\"}' > main.py && 
-             uvicorn main:app --host 0.0.0.0 --port 8000"
+  web:
+    build: .
     ports:
       - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://app:app@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
 
-  # The Frontend (Static Server)
-  frontend:
-    image: nginx:alpine
-    volumes:
-      - ./frontend:/usr/share/nginx/html
-    ports:
-      - "8080:80"
+volumes:
+  pgdata:
